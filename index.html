@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMA Study Tracker</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:#f6f8fc;color:#172033}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 16px;font-weight:700}
+.primary{background:#2563eb;color:white}.secondary{background:#e8eefc;color:#1e40af}.danger{background:#dc2626;color:white}
+.hidden{display:none!important}.app{max-width:1100px;margin:auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:10px 0 20px}.hello h1{margin:0;font-size:28px}.hello p{margin:6px 0;color:#64748b}
+.card{background:white;border:1px solid #e5eaf2;border-radius:18px;padding:20px;box-shadow:0 5px 18px #1720330a;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.layout{display:grid;grid-template-columns:2fr 1fr;gap:16px}.metric .label{color:#64748b;font-size:13px}.metric .value{font-size:27px;font-weight:800;margin:7px 0}.metric .sub{font-size:12px;color:#94a3b8}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px}.section-title h2{margin:0 0 14px;font-size:19px}
+.badge,.pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:12px;font-weight:700}.pill{background:#dcfce7;color:#166534}
+.progress{height:10px;background:#e9eef5;border-radius:99px;overflow:hidden}.bar{height:100%;background:#2563eb;border-radius:99px}
+.target-row{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:14px 0;border-bottom:1px solid #edf0f5}.target-row:last-child{border-bottom:0}.target-row strong{display:block}.target-row small{display:block;color:#94a3b8;margin-top:3px}
+.notice{background:#eff6ff;border:1px solid #bfdbfe;padding:14px;border-radius:14px;color:#1e40af}
+.choice-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}.choice.active{outline:3px solid #93c5fd}
+.topic-title{font-size:24px;font-weight:800;margin:6px 0}.muted{color:#64748b;font-size:13px}
+.welcome{min-height:90vh;display:flex;align-items:center;justify-content:center}.welcome .card{max-width:760px;width:100%;text-align:center;padding:35px}.parts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:25px}.part{padding:25px;text-align:left;border:2px solid #e5e7eb;background:white}.part:hover{border-color:#2563eb}
+nav{position:sticky;top:0;z-index:5;background:#f6f8fc;padding:8px 0 14px;display:flex;gap:8px;flex-wrap:wrap}nav button{background:white;color:#475569;border:1px solid #e2e8f0}nav button.active{background:#2563eb;color:white}
+.score{font-size:44px;font-weight:900}.level{font-size:20px;font-weight:800}
+.syllabus-item{padding:12px 0;border-bottom:1px solid #edf0f5}.syllabus-head{display:flex;justify-content:space-between;gap:10px;align-items:center}
+@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.layout,.parts{grid-template-columns:1fr}}@media(max-width:520px){.grid{grid-template-columns:1fr}.app{padding:12px}header{align-items:flex-start;flex-direction:column}.welcome .card{padding:22px}}
+</style>
+</head>
+<body>
+<div class="app">
+<section id="welcome" class="welcome">
+<div class="card">
+<div style="font-size:46px">🇺🇸</div>
+<h1>US CMA Study Tracker</h1>
+<p class="muted">Choose your CMA part first. Your planner will then give you exactly one topic per day.</p>
+<div class="parts">
+<button class="part" onclick="choosePart(1)"><b>① Part 1</b><br><span class="muted">Financial Planning, Performance & Analytics</span></button>
+<button class="part" onclick="choosePart(2)"><b>② Part 2</b><br><span class="muted">Strategic Financial Management</span></button>
+</div>
+</div>
+</section>
+
+<section id="main" class="hidden">
+<nav>
+<button data-page="today">Today's Plan</button><button data-page="performance">Performance</button><button data-page="syllabus">Syllabus</button><button data-page="settings">Settings</button>
+</nav>
+
+<div id="today" class="page">
+<header><div class="hello"><h1>Today's Plan</h1><p id="todayDate"></p></div><button class="secondary" onclick="changePart()">Change Part</button></header>
+<div class="card"><div class="section-title"><h2 id="partTitle"></h2><span class="badge">1 topic/day</span></div>
+<div class="topic-title" id="topicName"></div><div class="muted" id="topicMeta"></div><br>
+<div class="progress"><div class="bar" id="topicBar"></div></div><p id="topicProgress" class="muted"></p>
+<div class="target-row"><div><strong>🎯 Did you achieve today's planned target?</strong><small>Only a Yes unlocks the next syllabus topic.</small></div>
+<div class="choice-row"><button id="targetYes" class="secondary choice" onclick="setTarget(true)">Yes</button><button id="targetNo" class="secondary choice" onclick="setTarget(false)">No</button></div></div>
+<div id="targetStatus" class="muted"></div>
+</div>
+
+<div class="card"><div class="section-title"><h2>Test & Practical Questions</h2><span class="badge">Record only</span></div>
+<div class="target-row"><div><strong>🧪 Have you completed the test?</strong><small>The app does not create tests.</small></div>
+<div class="choice-row"><button id="testYes" class="secondary choice" onclick="setTest(true)">Yes</button><button id="testNo" class="secondary choice" onclick="setTest(false)">No</button></div></div>
+
+<div class="target-row" style="display:block"><strong>📝 Have you attempted the practical questions?</strong><small>Choose Yes or No. If Yes, enter how many out of 5.</small>
+<div class="choice-row"><button id="pracYes" class="secondary choice" onclick="setPractical(true)">Yes</button><button id="pracNo" class="secondary choice" onclick="setPractical(false)">No</button>
+<input id="pracCount" type="number" min="0" max="5" value="0" disabled style="width:85px;padding:10px;border:1px solid #cbd5e1;border-radius:10px"><button class="primary" onclick="savePractical()">Save</button></div></div>
+<div id="activityStatus" class="muted"></div>
+</div>
+
+<div class="card"><div class="section-title"><h2>Study Time</h2><span class="badge" id="studyTarget"></span></div>
+<div style="font-size:36px;font-weight:900" id="timerDisplay">00:00:00</div><div class="choice-row"><button class="primary" onclick="toggleTimer()" id="timerBtn">▶ Start</button><button class="danger" onclick="stopTimer()">■ Stop & Save</button></div></div>
+
+<div class="card"><div class="section-title"><h2>Next Topic</h2></div><button class="primary" onclick="nextTopic()">Unlock Next Topic →</button><p class="muted" id="nextHint"></p></div>
+</div>
+
+<div id="performance" class="page hidden">
+<header><div class="hello"><h1>Daily Performance</h1><p>How well you completed today's plan.</p></div></header>
+<div class="card" style="margin-bottom:16px"><div class="section-title"><h2>🏆 CMA Level</h2><span class="badge" id="levelBadge">Level 1</span></div><div class="score" id="cmaLevel">Level 1</div><div class="level" id="levelSection">Current Section</div><p class="muted" id="levelProgress">0 / 0 topics completed</p><div class="progress"><div class="bar" id="levelBar"></div></div></div>
+<div class="grid"><div class="card metric"><div class="label">Overall</div><div class="value" id="score">0%</div><div class="sub">Daily performance</div></div><div class="card metric"><div class="label">Level</div><div class="value" id="level">—</div><div class="sub">Based on activity</div></div><div class="card metric"><div class="label">Test</div><div class="value" id="perfTest">No</div></div><div class="card metric"><div class="label">Practical</div><div class="value" id="perfPrac">0/5</div></div></div>
+<div class="card"><div class="section-title"><h2>🔄 Revision Mode</h2><span class="badge" id="revisionBadge">Ready</span></div>
+<p class="muted">Open a separate revision session. Your CMA level and normal syllabus progress will not change.</p>
+<button class="primary" onclick="openRevision()">Revise</button>
+<p class="muted" id="revisionStatusText"></p>
+</div>
+<div class="card"><h2>Today's breakdown</h2><div id="breakdown"></div></div>
+</div>
+
+<div id="revision" class="page hidden">
+<header><div class="hello"><h1>🔄 Revision Session</h1><p>Revise a completed CMA topic without changing your normal level.</p></div><button class="secondary" onclick="show('performance')">← Back to Performance</button></header>
+<div class="card">
+<div class="notice"><strong>Step 1 — Choose the section</strong><br>Only sections containing completed topics are available.</div>
+<select id="revSectionSelect" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;margin-top:12px"></select>
+<div class="notice" style="margin-top:14px"><strong>Step 2 — Choose the topic</strong></div>
+<select id="revTopicSelect" style="width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;margin-top:12px"></select>
+<div class="target-row">
+<div><strong>Step 3 — Choose revision time</strong><small>The timer starts only when you press Start.</small></div>
+<select id="revTimeSelect" style="padding:10px;border:1px solid #cbd5e1;border-radius:10px">
+<option value="15">15 minutes</option><option value="30" selected>30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option>
+</select></div>
+<div style="text-align:center;margin-top:18px">
+<div class="muted">Revision Timer</div><div id="revClock" style="font-size:46px;font-weight:900">00:00</div>
+<div class="choice-row" style="justify-content:center"><button class="primary" id="revStartBtn" onclick="beginRevision()">▶ Start Revision</button><button class="danger" onclick="cancelRevisionTimer()">■ Stop</button></div>
+</div>
+</div>
+
+<div id="revCheckCard" class="card hidden">
+<div class="notice"><strong>⏰ Revision time is complete.</strong><br>Now record the same test and practical activity as normal mode.</div>
+<div class="target-row"><div><strong>🧪 Have you completed the test?</strong><small>Yes or No.</small></div>
+<div class="choice-row"><button id="rTestY" class="secondary choice" onclick="revisionTest(true)">Yes</button><button id="rTestN" class="secondary choice" onclick="revisionTest(false)">No</button></div></div>
+<div class="target-row" style="display:block"><strong>📝 Have you attempted the practical questions?</strong><small>If Yes, enter how many out of 5.</small>
+<div class="choice-row"><button id="rPracY" class="secondary choice" onclick="revisionPractical(true)">Yes</button><button id="rPracN" class="secondary choice" onclick="revisionPractical(false)">No</button>
+<input id="rPracCount" type="number" min="0" max="5" value="0" disabled style="width:85px;padding:10px;border:1px solid #cbd5e1;border-radius:10px">
+</div></div>
+<button class="primary" onclick="finishRevision()">✅ Complete Revision Session</button>
+<p id="revCheckStatus" class="muted"></p>
+</div>
+</div>
+
+<div id="syllabus" class="page hidden"><header><div class="hello"><h1 id="syllabusTitle"></h1><p>Every subtopic is one daily topic.</p></div></header><div id="syllabusList"></div></div>
+
+<div id="settings" class="page hidden"><header><div class="hello"><h1>Settings & Control Center</h1><p>Change or reset anything in your planner.</p></div></header>
+<div class="card"><h2>📚 Study Setup</h2>
+<div class="target-row"><div><strong>Choose CMA Part</strong><small>Changing part starts that part's planner.</small></div>
+<div class="choice-row"><button class="secondary" onclick="changePartTo(1)">Part 1</button><button class="secondary" onclick="changePartTo(2)">Part 2</button></div></div>
+<div class="target-row"><div><strong>Base study target</strong><small>Default daily study target in minutes.</small></div><input id="baseStudy" type="number" min="30" max="600" style="width:110px;padding:9px"></div>
+<div class="target-row"><div><strong>Maximum adaptive target</strong><small>Maximum target when you miss a day.</small></div><input id="maxStudy" type="number" min="30" max="600" style="width:110px;padding:9px"></div>
+<button class="primary" onclick="saveSettings()">Save Study Settings</button></div>
+
+<div class="card"><h2>🔄 Reset Controls</h2>
+<div class="target-row"><div><strong>Reset Today's Progress</strong><small>Clears today's target, test, practical and study time.</small></div><button class="secondary" onclick="resetToday()">Reset Today</button></div>
+<div class="target-row"><div><strong>Reset Current Section</strong><small>Returns the current section's topics to incomplete.</small></div><button class="secondary" onclick="resetSection()">Reset Section</button></div>
+<div class="target-row"><div><strong>Reset Current Part</strong><small>Restarts the selected CMA part from Section 1.</small></div><button class="danger" onclick="resetPart()">Reset Part</button></div>
+<div class="target-row"><div><strong>Reset Everything</strong><small>Deletes all saved progress and returns to Part selection.</small></div><button class="danger" onclick="resetEverything()">Reset Everything</button></div>
+</div>
+
+<div class="card"><h2>🧭 Mode</h2><div class="notice">Revision Mode is available from the Performance page. It does not reduce your CMA level or change first-time syllabus progression.</div></div>
+</div></div>
+</section>
+</div>
+
+<script>
+const syllabus={
+p1:[
+["External Financial Reporting Decisions",["Financial statements","Income statement","Balance sheet","Statement of cash flows","Statement of changes in equity","Recognition and measurement","Valuation","Disclosure","Consolidation","IFRS vs. GAAP","Integrated reporting"]],
+["Planning, Budgeting & Forecasting",["Strategic planning","Budget concepts","Forecasting techniques","Regression analysis","Time-series analysis","Budget methodologies","Operating budgets","Master budget","Sales budget","Production budget","Direct materials budget","Direct labor budget","Overhead budget","SG&A budget","Cash budget","Budgeted financial statements","Top-level planning and analysis"]],
+["Performance Management",["Cost and variance measures","Standard costing","Flexible budgets","Sales variances","Direct material variances","Direct labor variances","Variable overhead variances","Fixed overhead variances","Responsibility centers","Cost centers","Revenue centers","Profit centers","Investment centers","ROI","Residual income","Balanced scorecard","Benchmarking"]],
+["Cost Management",["Cost measurement concepts","Cost behavior","Variable, fixed and mixed costs","Job-order costing","Process costing","Activity-based costing","Overhead allocation","Supply-chain management","Lean management","Just-in-time (JIT)","Value-chain analysis","Business process improvement","Continuous improvement"]],
+["Internal Controls",["Corporate governance","Risk","Compliance","Internal control frameworks","Control environment","Risk assessment","Control activities","Information and communication","Monitoring","Internal audit","Segregation of duties","IT controls","Security controls","Fraud controls"]],
+["Technology & Analytics",["Information systems","ERP systems","Cloud computing","Data governance","Data quality","Data security","Automation","AI applications","Data analytics","Descriptive analytics","Predictive analytics","Prescriptive analytics","Data visualization"]]],
+p2:[
+["Financial Statement Analysis",["Basic financial statement analysis","Horizontal analysis","Vertical/common-size analysis","Trend analysis","Ratio analysis","Liquidity ratios","Solvency ratios","Activity ratios","Profitability ratios","Market ratios","Cash-flow analysis","Earnings quality","Special analysis issues"]],
+["Corporate Finance",["Risk and return","Types of risk","Portfolio concepts","CAPM","Cost of capital","WACC","Capital structure","Long-term financing","Debt financing","Equity financing","Working capital management","Cash management","Receivables management","Inventory management","Short-term financing","Corporate restructuring","Mergers and acquisitions","International finance"]],
+["Decision Analysis",["Cost-volume-profit analysis","Contribution margin","Break-even analysis","Target profit","Operating leverage","Margin of safety","Marginal analysis","Relevant costs and revenues","Make-or-buy decisions","Special orders","Product mix decisions","Sell-or-process-further decisions","Discontinue/continue decisions","Pricing decisions"]],
+["Risk Management",["Enterprise risk management","Risk identification","Risk assessment","Risk response","Risk monitoring","Strategic risk","Operational risk","Financial risk","Business continuity","Risk mitigation"]],
+["Investment Decisions",["Capital budgeting process","Cash-flow estimation","Time value of money","Net present value (NPV)","Internal rate of return (IRR)","Payback period","Discounted payback","Profitability index","Capital investment analysis","Project ranking","Post-audit"]],
+["Professional Ethics",["Business ethics","Ethical decision-making","IMA ethical standards","Ethical responsibilities of management accountants","Financial management ethics","Conflict of interest","Confidentiality","Integrity","Competence","Credibility","Organizational ethical considerations","Sustainability","Social responsibility"]]]};
+
+const blankState=()=>({part:null,day:0,targetAchieved:false,testDone:false,practicalAttempted:false,practicalCount:0,revisionMode:false,revisionCount:0,revisionTopic:null,revisionMinutes:30,revisionTest:false,revisionPractical:false,revisionPracticalCount:0,study:0,baseStudy:120,maxStudy:240,history:[]});
+let state=JSON.parse(localStorage.getItem("cmaFinalTracker")||"null")||blankState();
+let timer=0,running=false,interval=null;
+
+function save(){localStorage.setItem("cmaFinalTracker",JSON.stringify(state))}
+function daily(){return (state.part===1?syllabus.p1:syllabus.p2).flatMap((s,si)=>s[1].map((n,xi)=>({name:n,section:s[0],si,xi})))}
+function topic(){return daily()[state.day]}
+function fmt(m){return m<60?Math.round(m)+"m":Math.floor(m/60)+"h "+Math.round(m%60)+"m"}
+function choosePart(part){state=blankState();state.part=part;save();show("today")}
+function changePart(){state.part=null;save();document.getElementById("main").classList.add("hidden");document.getElementById("welcome").classList.remove("hidden")}
+function show(id){if(!state.part&&id!=="welcome")return;document.getElementById("welcome").classList.toggle("hidden",!!state.part);document.getElementById("main").classList.toggle("hidden",!state.part);document.querySelectorAll(".page").forEach(x=>x.classList.add("hidden"));if(state.part)document.getElementById(id).classList.remove("hidden");document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===id));render()}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>show(b.dataset.page));
+
+function setTarget(v){state.targetAchieved=v;save();render()}
+function setTest(v){state.testDone=v;save();render()}
+function setPractical(v){state.practicalAttempted=v;if(!v)state.practicalCount=0;save();render()}
+function savePractical(){let n=Math.max(0,Math.min(5,parseInt(document.getElementById("pracCount").value)||0));if(state.practicalAttempted)state.practicalCount=n;else state.practicalCount=0;save();render()}
+function nextTopic(){if(!state.targetAchieved){alert("Choose Yes for today's planned target first.");return}if(state.day>=daily().length-1){alert("You have completed this part's syllabus.");return}state.day++;state.targetAchieved=false;state.testDone=false;state.practicalAttempted=false;state.practicalCount=0;state.study=0;save();show("today")}
+function toggleTimer(){if(running){clearInterval(interval);running=false;timerBtn.textContent="▶ Resume";return}running=true;timerBtn.textContent="⏸ Pause";interval=setInterval(()=>{timer++;timerDisplay.textContent=new Date(timer*1000).toISOString().slice(11,19)},1000)}
+function stopTimer(){if(running)clearInterval(interval);running=false;state.study+=timer/60;timer=0;timerDisplay.textContent="00:00:00";timerBtn.textContent="▶ Start";save();render()}
+function saveSettings(){state.baseStudy=+baseStudy.value;state.maxStudy=+maxStudy.value;save();render()}
+function score(){return Math.round((state.targetAchieved?60:0)+(state.testDone?20:0)+(state.practicalAttempted?state.practicalCount*4:0))}
+function level(x){return x>=90?"Excellent":x>=75?"Very Good":x>=60?"Good":x>=40?"Needs Improvement":"Needs Attention"}
+
+function getCmaLevel(){
+ const sections=state.part===1?syllabus.p1:syllabus.p2;
+ let completedSections=0;
+ for(let i=0;i<sections.length;i++){
+   const sectionTopicCount=sections[i][1].length;
+   const start=sections.slice(0,i).reduce((n,x)=>n+x[1].length,0);
+   if(state.day>=start+sectionTopicCount) completedSections++;
+ }
+ const level=Math.min(6,completedSections+1);
+ const finished=completedSections===6;
+ let sectionIndex=Math.min(completedSections,5);
+ const section=sections[sectionIndex];
+ const start=sections.slice(0,sectionIndex).reduce((n,x)=>n+x[1].length,0);
+ const doneInSection=Math.max(0,Math.min(section[1].length,state.day-start));
+ return {level,completedSections,finished,sectionName:finished?"CMA Part Complete":section[0],done:finished?sections[5][1].length:doneInSection,total:finished?sections[5][1].length:section[1].length};
+}
+function changePartTo(part){if(!confirm("Switch to Part "+part+"? This starts that part's planner."))return;state=blankState();state.part=part;save();show("today")}
+function resetToday(){if(!confirm("Reset today's progress?"))return;state.targetAchieved=false;state.testDone=false;state.practicalAttempted=false;state.practicalCount=0;state.study=0;save();render()}
+function sectionStart(){const sections=state.part===1?syllabus.p1:syllabus.p2;let n=0;const cl=getCmaLevel();let idx=Math.min(cl.completedSections,5);return {sections,idx,start:sections.slice(0,idx).reduce((n,x)=>n+x[1].length,0)}}
+function resetSection(){if(!confirm("Reset the current section?"))return;const x=sectionStart();state.day=x.start;state.targetAchieved=false;state.testDone=false;state.practicalAttempted=false;state.practicalCount=0;state.study=0;save();render()}
+function resetPart(){if(!confirm("Reset this entire CMA part?"))return;const p=state.part;state=blankState();state.part=p;save();show("today")}
+function resetEverything(){if(!confirm("Reset EVERYTHING? This cannot be undone."))return;state=blankState();save();document.getElementById("main").classList.add("hidden");document.getElementById("welcome").classList.remove("hidden")}
+let revTimer=null, revRemaining=0, revTestDone=false, revPracticalDone=false, revPracticalCount=0, revSectionIndex=0, revTopicIndex=0;
+
+function completedRevisionSections(){
+ const sections=state.part===1?syllabus.p1:syllabus.p2;
+ const result=[];
+ let global=0;
+ sections.forEach((sec,si)=>{
+   const topics=[];
+   sec[1].forEach((name,xi)=>{
+     if(global<state.day){topics.push({name,xi,global})}
+     global++;
+   });
+   if(topics.length) result.push({si,name:sec[0],topics});
+ });
+ return result;
+}
+function openRevision(){
+ if(!state.part){alert("Choose a CMA part first.");return}
+ if(state.day<=0){alert("Complete at least one topic before using Revision Mode.");return}
+ show("revision");
+}
+function loadRevisionTopics(){
+ const secs=completedRevisionSections(), ss=document.getElementById("revSectionSelect"), ts=document.getElementById("revTopicSelect");
+ if(!ss||!ts)return;
+ ss.innerHTML="";
+ secs.forEach((x,i)=>{const o=document.createElement("option");o.value=i;o.textContent=(x.si+1)+". "+x.name;ss.appendChild(o)});
+ function fill(){
+   const sec=secs[+ss.value]||secs[0];ts.innerHTML="";
+   (sec?sec.topics:[]).forEach((x)=>{const o=document.createElement("option");o.value=x.global;o.textContent=(x.global+1)+". "+x.name;ts.appendChild(o)});
+ }
+ ss.onchange=fill;fill();
+}
+function beginRevision(){
+ const ts=document.getElementById("revTopicSelect"), tm=document.getElementById("revTimeSelect");
+ if(!ts||!ts.value){alert("Please choose a topic.");return}
+ revRemaining=(+tm.value||30)*60;revTestDone=false;revPracticalDone=false;revPracticalCount=0;
+ document.getElementById("revCheckCard").classList.add("hidden");
+ clearInterval(revTimer);renderRevClock();
+ revTimer=setInterval(function(){
+   revRemaining--;renderRevClock();
+   if(revRemaining<=0){clearInterval(revTimer);revTimer=null;document.getElementById("revCheckCard").classList.remove("hidden");}
+ },1000);
+}
+function cancelRevisionTimer(){clearInterval(revTimer);revTimer=null;revRemaining=0;renderRevClock()}
+function renderRevClock(){
+ const e=document.getElementById("revClock");if(!e)return;
+ const m=Math.floor(revRemaining/60).toString().padStart(2,"0"),q=(revRemaining%60).toString().padStart(2,"0");e.textContent=m+":"+q;
+}
+function revisionTest(v){revTestDone=v;renderRevisionChecks()}
+function revisionPractical(v){revPracticalDone=v;if(!v)revPracticalCount=0;renderRevisionChecks()}
+function renderRevisionChecks(){
+ const y=document.getElementById("rTestY"),n=document.getElementById("rTestN"),py=document.getElementById("rPracY"),pn=document.getElementById("rPracN"),c=document.getElementById("rPracCount");
+ if(y)y.className=revTestDone?"primary choice":"secondary choice";if(n)n.className=!revTestDone?"primary choice":"secondary choice";
+ if(py)py.className=revPracticalDone?"primary choice":"secondary choice";if(pn)pn.className=!revPracticalDone?"primary choice":"secondary choice";
+ if(c){c.disabled=!revPracticalDone;c.value=revPracticalCount}
+}
+function finishRevision(){
+ if(!revTestDone&&!revPracticalDone){alert("Please record the test or practical-question result first.");return}
+ if(revPracticalDone){revPracticalCount=Math.max(0,Math.min(5,parseInt(document.getElementById("rPracCount").value)||0))}
+ state.revisionCount=(state.revisionCount||0)+1;save();
+ document.getElementById("revCheckStatus").textContent="✅ Revision session saved. Total revision sessions: "+state.revisionCount;
+}
+function render(){
+if(!state.part)return;
+const t=topic(),all=daily(),s=score(),needed=Math.min(state.maxStudy,state.baseStudy+(state.study<state.baseStudy?Math.min(state.baseStudy-state.study,60):0));
+todayDate.textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric",year:"numeric"});
+partTitle.textContent=state.part===1?"Part 1 — Financial Planning, Performance & Analytics":"Part 2 — Strategic Financial Management";
+topicName.textContent=t.name;topicMeta.textContent=t.section+" • Topic "+(state.day+1)+" of "+all.length;
+topicBar.style.width=state.targetAchieved?"100%":"0%";topicProgress.textContent=state.targetAchieved?"Target achieved":"Target not achieved";
+targetYes.className=state.targetAchieved?"primary choice":"secondary choice";targetNo.className=!state.targetAchieved?"primary choice":"secondary choice";
+targetStatus.textContent=state.targetAchieved?"✅ Target achieved. Next topic is unlocked.":"⏳ Target not achieved. This topic stays active.";
+testYes.className=state.testDone?"primary choice":"secondary choice";testNo.className=!state.testDone?"primary choice":"secondary choice";
+pracYes.className=state.practicalAttempted?"primary choice":"secondary choice";pracNo.className=!state.practicalAttempted?"primary choice":"secondary choice";
+pracCount.disabled=!state.practicalAttempted;pracCount.value=state.practicalCount;
+activityStatus.textContent="Test: "+(state.testDone?"Yes":"No")+" • Practical: "+(state.practicalAttempted?"Yes, "+state.practicalCount+"/5":"No");
+studyTarget.textContent="Suggested target "+fmt(needed);
+nextHint.textContent=state.targetAchieved?"You can move to the next topic.":"Complete today's planned target to unlock the next topic.";
+score.textContent=s+"%";level.textContent=level(s);perfTest.textContent=state.testDone?"Yes":"No";
+const cl=getCmaLevel();
+cmaLevel.textContent=cl.finished?"🏆 CMA Part Complete":"Level "+cl.level;
+levelBadge.textContent=cl.finished?"Complete":"Level "+cl.level;
+levelSection.textContent=cl.sectionName;
+levelProgress.textContent=cl.finished?"All 6 sections completed":cl.done+" / "+cl.total+" topics completed";
+levelBar.style.width=(cl.total?Math.round(cl.done/cl.total*100):100)+"%";perfPrac.textContent=state.practicalAttempted?state.practicalCount+"/5":"0/5";
+breakdown.innerHTML="<div class='target-row'><b>Topic target</b><span>"+(state.targetAchieved?"Completed":"Not completed")+"</span></div><div class='target-row'><b>Test</b><span>"+(state.testDone?"Completed":"Not completed")+"</span></div><div class='target-row'><b>Practical questions</b><span>"+(state.practicalAttempted?state.practicalCount+"/5":"Not attempted")+"</span></div><div class='target-row'><b>Study time</b><span>"+fmt(state.study)+"</span></div>";
+baseStudy.value=state.baseStudy;maxStudy.value=state.maxStudy;
+if(document.getElementById("revision")&&!document.getElementById("revision").classList.contains("hidden"))loadRevisionTopics();
+if(document.getElementById("revisionStatusText"))document.getElementById("revisionStatusText").textContent="Revision sessions completed: "+(state.revisionCount||0);
+renderSyllabus();
+}
+function renderSyllabus(){
+const arr=state.part===1?syllabus.p1:syllabus.p2;let out="";
+arr.forEach((sec,si)=>{out+="<div class='card'><div class='section-title'><h2>"+(si+1)+". "+sec[0]+"</h2><span class='badge'>"+sec[1].length+" daily topics</span></div>";sec[1].forEach((n,xi)=>{const idx=daily().findIndex(x=>x.si===si&&x.xi===xi);const done=idx<state.day,active=idx===state.day;out+="<div class='syllabus-item'><div class='syllabus-head'><b>"+n+"</b><span class='"+(done?"pill":"badge")+"'>"+(done?"Completed":active?"Today":"Upcoming")+"</span></div></div>"});out+="</div>"});syllabusTitle.textContent=state.part===1?"Part 1 Syllabus":"Part 2 Syllabus";syllabusList.innerHTML=out}
+render();
+</script>
+</body>
+</html>
